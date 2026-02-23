@@ -1,0 +1,49 @@
+package com.dine_router.dinerouter_admin_service.config
+
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
+import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
+import org.springframework.security.web.SecurityFilterChain
+
+@Configuration
+@EnableMethodSecurity
+class SecurityConfig(
+    private val authenticationEntryPoint: CustomAuthenticationEntryPoint
+) {
+
+    @Bean
+    fun securityFilterChain(
+        http: HttpSecurity
+    ): SecurityFilterChain {
+
+        http
+            .csrf { it.disable() }
+            .authorizeHttpRequests {
+                it.requestMatchers("/actuator/**").permitAll()
+                it.anyRequest().authenticated()
+            }
+            .exceptionHandling {
+                it.authenticationEntryPoint(authenticationEntryPoint)
+            }
+            .oauth2ResourceServer {
+                it.jwt{
+                    it.jwtAuthenticationConverter(jwtAuthenticationConverter())
+                }
+                it.authenticationEntryPoint(authenticationEntryPoint)
+            }
+
+        return http.build()
+
+    }
+
+    @Bean
+    fun jwtAuthenticationConverter(): JwtAuthenticationConverter {
+        val converter = JwtAuthenticationConverter()
+        converter.setJwtGrantedAuthoritiesConverter(AdminFunctionJwtConverter())
+
+        return converter
+    }
+
+}
